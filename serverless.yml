@@ -1,0 +1,106 @@
+# sls dev 修改资源后例如添加functions 必须要重新执行 sls dev
+# 如果 path 路径变化， 表主键改变，必须remove 后重新执行 sls dev
+
+# "org" ensures this Service is used with the correct Serverless Framework Access Key.
+app: serverless-test-app
+# "service" is the name of this project. This will also be added to your AWS resource names.
+service: serverless-learn
+
+provider:
+  name: aws
+  runtime: nodejs22.x
+  profile: bowen-develop
+  region: ap-southeast-1
+  stage: dev
+  # IAM（Identity and Access Management）
+  # 本质：AWS 内部的身份管理系统。
+  # 管理对象：
+  # 用户（User）：AWS 账户下的个人身份。
+  # 组（Group）：把多个用户归类，方便统一权限管理。
+  # 角色（Role）：临时权限身份，可以被用户或服务（如 Lambda、EC2）扮演。
+  # 权限方式：
+  # 通过 策略（Policy） 直接控制 AWS 资源访问。
+  # 典型用途：
+  # 为开发者、运维人员分配 AWS 账户内权限。
+  # Lambda、EC2、CodeBuild 等 AWS 服务使用角色访问资源。
+  # 限制：
+  # 用户必须在 AWS 账户中创建。
+  # 不适合企业里已有的统一身份管理系统（如 Okta、Azure AD）。
+
+  # 2️⃣ IAM Identity Center（SSO）
+  # 本质：提供 单点登录（Single Sign-On） 和集中身份管理。
+  # 管理对象：
+  # 企业员工（使用企业身份提供者，如 Microsoft AD、Okta、PingIdentity）
+  # 用户不直接在 AWS IAM 创建，而是通过身份提供者认证。
+  # 权限方式：
+  # 分配 访问权限集（Permission Sets） 给用户或组
+  # 权限集本质是 IAM 角色策略的封装，用户登录时会临时扮演对应角色
+  # 典型用途：
+  # 企业级用户登录 AWS 控制台或 CLI
+  # 开发人员不需要长期 IAM 用户凭证即可访问 AWS
+  # 优点：
+  # 避免使用长期 IAM 用户/密钥，安全性更高
+  # 支持 SSO，企业内部已有身份系统可以统一管理
+  # 可以控制登录会话有效期，减少凭证泄露风险
+  iam:
+    role:
+      # IAM Role 的名字,Lambda 部署后会使用这个角色
+      # 例如 AWS Console 中的 Roles 就会显示 custom-role-name
+      name: dynamodb-full-permission
+
+      statements:
+        - Effect: "Allow"
+          Resource: "*"
+          Action:
+            - "dynamodb:*"
+            - "s3:*"
+            - "ses:*"
+            - "sns:*"
+            - "lex:*"
+  environment:
+    COGNITO_IDENTITY_POOL_ID: "ap-southeast-1:fc76f50f-f5f2-4ec0-bcdd-d63375581f26"
+
+functions:
+  - ${file(lambdas/user/functions.yml)}
+  - ${file(lambdas/s3/functions.yml)}
+  - ${file(lambdas/proxy/functions.yml)}
+  - ${file(lambdas/email/functions.yml)}
+  - ${file(lambdas/websocket/functions.yml)}
+  - ${file(lambdas/sms/functions.yml)}
+  - ${file(lambdas/comprehend/functions.yml)}
+  - ${file(lambdas/email-remander/functions.yml)}
+  - ${file(lambdas/bot/functions.yml)}
+  # - ${file(lambdas/cron/functions.yml)}
+
+resources:
+  - ${file(lambdas/s3/resources.yml)}
+  - ${file(lambdas/user/resources.yml)}
+  - ${file(lambdas/websocket/resources.yml)}
+  - ${file(my-react-app/resources.yml)}
+  - ${file(lambdas/cognito/resources.yml)}
+
+build:
+  esbuild:
+    bundle: true
+    packages: external
+
+plugins:
+  - serverless-s3-sync
+  - serverless-step-functions
+
+stepFunctions:
+  validate: true
+  stateMachines:
+    reminderEmail:
+      name: reminderEmail
+      events:
+        - http:
+            path: /api/signup-with-reminder
+            method: post
+      definition: ${file(./step-functions.yml)}
+
+custom:
+  s3Sync:
+    # A simple configuration for copying static assets
+    - bucketName: my-static-site-assets-wegwef23423 # required
+      localDir: my-react-app/dist/ # required

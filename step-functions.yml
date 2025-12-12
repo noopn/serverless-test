@@ -1,0 +1,40 @@
+Comment: send email test
+StartAt: add email to db
+States:
+  add email to db:
+    Type: Task
+    Resource: arn:aws:states:::lambda:invoke
+    Parameters:
+      FunctionName:
+        Fn::Sub: arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:${self:service}-${self:provider.stage}-addSingUpEmail
+      "Payload.$": "$"
+    Next: Wait
+  Wait:
+    Type: Wait
+    Seconds: 10
+    Next: check email
+  check email:
+    Type: Task
+    Resource: arn:aws:states:::lambda:invoke
+    Parameters:
+      FunctionName:
+        Fn::Sub: arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:${self:service}-${self:provider.stage}-getSingUp
+      Payload.$: "$"
+    Next: has played
+  has played:
+    Type: Choice
+    Choices:
+      - Next: close
+        Variable: "$.Payload.played"
+        BooleanEquals: true
+    Default: notice to play
+  notice to play:
+    Type: Task
+    Resource: arn:aws:states:::lambda:invoke
+    Parameters:
+      FunctionName:
+        Fn::Sub: arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:${self:service}-${self:provider.stage}-sendNoticeEmail
+      "Payload.$": "$"
+    Next: close
+  close:
+    Type: Succeed

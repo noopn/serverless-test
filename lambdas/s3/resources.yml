@@ -1,0 +1,18 @@
+Resources:
+  DemoBucketTest:
+    Type: AWS::S3::Bucket
+    Properties:
+      CorsConfiguration:
+        CorsRules:
+          - AllowedOrigins:
+              - "*"
+            AllowedHeaders:
+              - "*"
+            AllowedMethods:
+              - PUT
+            ExposedHeaders:
+              - ETag
+            MaxAge: 3600
+
+  # Properties:
+  #   BucketName: myserverlesstestbucket-rwtwdfwtrwt-sunzhiqi

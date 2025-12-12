@@ -1,0 +1,6 @@
+sendEmail:
+  handler: lambdas/email/send.handler
+  events:
+  - http:
+      path: /api/email
+      method: post

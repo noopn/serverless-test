@@ -1,0 +1,6 @@
+botReplay:
+  handler: lambdas/proxy/fakeCard.handler
+  events:
+    - http:
+        path: /api/proxy/{proxypath+}
+        method: any

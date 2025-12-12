@@ -1,0 +1,134 @@
+Resources:
+  ReactAppBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: my-static-site-assets-wegwef23423
+      # 必须：关闭 Block Public Access，否则无法公开访问
+      # Bucket 的 PublicAccessBlock（阻断公共访问）设置
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: false #允许 ACL 公开访问
+        BlockPublicPolicy: false #允许 public policy
+        IgnorePublicAcls: false #不忽略 ACL（即 ACL 生效）
+        RestrictPublicBuckets: false #允许匿名访问
+
+      # 可选：开启 S3 静态网站托管
+      WebsiteConfiguration:
+        IndexDocument: index.html
+        ErrorDocument: index.html
+
+  # BucketPolicy（桶策略）是否允许公开访问
+  ReactAppBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket:
+        Ref: ReactAppBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: PublicReadGetObject
+            Effect: Allow
+            Principal: "*" #允许任何人（匿名用户）
+            Action:
+              - s3:GetObject #能下载 S3 文件（只能读，不能写）
+            Resource:
+              - !Sub "arn:aws:s3:::${ReactAppBucket}/*" #允许访问 bucket 内的所有文件
+
+  CloudFrontDistribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: "CloudFront distribution for React app"
+        DefaultRootObject: index.html
+        Origins:
+          - Id: ReactApp
+            DomainName: !Sub "${ReactAppBucket}.s3.amazonaws.com"
+            # cloudfront 直接访问s3 需要配置 OriginAccessIdentity 为空字符串，否则会报错
+            # DomainName: !Select [1, !Split ["//", !GetAtt ReactAppBucket.WebsiteURL]]
+            CustomOriginConfig:
+              HTTPPort: 80
+              HTTPSPort: 443
+              OriginProtocolPolicy: https-only
+            # S3OriginConfig: 
+            #   OriginAccessIdentity: ""
+
+        CustomErrorResponses:
+          - ErrorCode: 404
+            ResponseCode: 200
+            ResponsePagePath: /index.html
+
+        DefaultCacheBehavior:
+          TargetOriginId: ReactApp
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods:
+            - GET
+            - HEAD
+            - OPTIONS
+          CachePolicyId: !Ref MyCachePolicy # 使用 AWS 管理的缓存策略或自定义 CachePolicy
+          OriginRequestPolicyId: !Ref MyOriginRequestPolicy # 使用 AWS 管理的请求策略
+        ViewerCertificate:
+          CloudFrontDefaultCertificate: true
+
+  MyCachePolicy:
+    Type: AWS::CloudFront::CachePolicy
+    Properties:
+      CachePolicyConfig:
+        Name: MyCustomCachePolicy
+        # CloudFront 在没有收到 Cache-Control 或 Expires 时，默认会缓存 3600 秒（1 小时）。
+        DefaultTTL: 3600
+        # 缓存的最大时间（秒），即使源服务器返回更长时间的 Cache-Control，也不会超过这个值。
+        MaxTTL: 86400
+        MinTTL: 0
+        
+        # ParametersInCacheKeyAndForwardedToOrigin
+
+        # 决定 哪些请求参数会影响缓存。
+
+        # CookiesConfig → CookieBehavior: none
+
+        # 不将 cookies 包含在缓存键中，也不转发到源站。
+
+        # 适合静态站点（如 React SPA），不依赖 cookies。
+
+        # HeadersConfig → HeaderBehavior: none
+
+        # 不将请求头包含在缓存键，也不转发到源。
+
+        # 对静态文件来说，一般不需要。
+
+        # QueryStringsConfig → QueryStringBehavior: none
+
+        # 不将 URL query 参数包含在缓存键，也不转发。
+
+        # 如果你的 URL 不依赖 query 参数生成内容，可以这样配置。
+        ParametersInCacheKeyAndForwardedToOrigin:
+          EnableAcceptEncodingGzip: true
+          CookiesConfig:
+            CookieBehavior: none
+          HeadersConfig:
+            HeaderBehavior: none
+          QueryStringsConfig:
+            QueryStringBehavior: none
+
+  #   表示这是 CloudFront 向源站发送请求时使用的策略。
+  # 决定 CloudFront 转发哪些请求信息到源站。
+  MyOriginRequestPolicy:
+    Type: AWS::CloudFront::OriginRequestPolicy
+    Properties:
+      OriginRequestPolicyConfig:
+        Name: MyCustomOriginRequestPolicy
+
+        # CloudFront 会把 所有 cookies 转发给源站。
+        # 如果你的应用依赖 cookies（例如用户会话），这个必须开启。
+        CookiesConfig:
+          CookieBehavior: all
+        # CloudFront 会把 所有请求头（由客户端发送的）转发给源站。
+        # 如果源站需要根据请求头（比如 Accept-Language 或 User-Agent）生成内容，这个配置就有用。
+        HeadersConfig:
+          HeaderBehavior: allViewer
+
+        # CloudFront 会把 所有 URL query 参数 转发给源站。
+        # 如果源站内容依赖 query 参数生成页面或数据，必须开启。CloudFront 会把 所有 URL query 参数 转发给源站。
+        # 如果源站内容依赖 query 参数生成页面或数据，必须开启。
+        QueryStringsConfig:
+          QueryStringBehavior: all

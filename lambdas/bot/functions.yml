@@ -1,0 +1,6 @@
+botReplay:
+  handler: lambdas/bot/botReplay.handler
+  events:
+    - http:
+        path: /api/botReplay
+        method: post

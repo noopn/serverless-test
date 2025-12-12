@@ -1,0 +1,65 @@
+Resources:
+  CognitoUserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      # !Sub 可以引用 CloudFormation 内部参数、变量或 ${AWS::Region}
+      # 但是不可以用 yml 中的变量
+      # UserPoolName: ${self:provider.stage}-user-pool
+      # 表示使用用户的 email 作为登录名（用户可以用 email 登录，而不是单独的 username 字段）。注意：一旦创建后，某些 username/alias 属性不能被平滑修改（修改可能会导致 CloudFormation 替换资源）。使用 email 作为用户名会影响大小写/唯一性规则、验证流程与 API 的行为
+      UsernameAttributes:
+        - email
+      # 设置后，Cognito 在用户注册时会自动发送验证邮件并把 email_verified 自动设置为 true（用户完成验证后）。如果不设置，验证流程需要你自己调用 API 或自定义逻辑来标记已验证
+      AutoVerifiedAttributes:
+        - email
+  # 一个让你的应用（前端、后端、Serverless Lambda）能够合法地使用 Cognito User Pool 进行登录 / 注册 / 刷新 Token 的客户端凭证和行为配置。
+  #UserPool = 用户数据库 + 登录服务
+  #UserPoolClient = 你的 App 如何使用这个登录服务的“通行证 + 使用规则”
+  CognitoUserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref CognitoUserPool
+      # 指定该 app client 允许的认证流。ADMIN_NO_SRP_AUTH 表示允许管理员端点（例如 AdminInitiateAuth / AdminRespondToAuthChallenge）使用用户名/密码（非 SRP）方式来做认证。通常用于服务器端（trusted backend）以管理员身份创建/登录用户或重设密码。对浏览器/SPA 不应开启（因为 admin flow 在服务器端使用更合适）。
+      # 允许应用调用 AdminInitiateAuth 进行用户名 + 密码登录
+      # （由服务器端或 Lambda 发起，而不是前端 SRP 流程）
+      # USER_PASSWORD_AUTH（前端用户名密码登录）
+
+      # ALLOW_REFRESH_TOKEN_AUTH（刷新 token）
+
+      # ALLOW_USER_SRP_AUTH（安全密码验证流程）
+      ExplicitAuthFlows:
+        - ADMIN_NO_SRP_AUTH
+      #决定是否为该 app client 生成一个 client secret。false 适合公共客户端（例如单页应用、移动应用），因为这些环境无法安全保存 secret。对于后端服务（confidential client），建议 true 并把 secret 安全存放在服务器端/Secret Manager。
+      GenerateSecret: false
+# 允许用户以 email 作为登录名（而不是单独的 username），并且在注册时 自动触发邮箱验证。
+# 创建一个 不带 client secret 的公共客户端（GenerateSecret: false），并且允许该客户端使用 管理员侧的非 SRP 密码流 (ADMIN_NO_SRP_AUTH) 进行认证（通常由后端以管理员身份调用）。
+# 换句话说：这是为一个以邮箱登录、自动邮箱验证，并允许后端以“管理员方式”用用户名/密码登入或代办登录/重设密码场景而设计的基本 Cognito 布局。
+
+# User Pool 的核心作用（简单通俗）
+# 你可以把 User Pool 当成：
+# 一个 AWS 提供的“云端用户数据库 + 登录系统”。 云端版的 Auth 模块
+# 它帮你做：
+# ✅ 1. 用户注册
+# 你可以调用 SignUp API
+# Hosted UI 也可以直接注册
+# 可以要求邮件验证、手机验证
+# 也可以开启管理员创建用户（AdminCreateUser）
+# ✅ 2. 用户登录 & 认证
+# 支持 email/username 手机号等登录方式
+# 支持密码、SRP、OAuth2、社交登录（Google/Apple 等）
+# 支持 MFA（短信/Authenticator App）
+# ✅ 3. Token 颁发
+# 用户登录成功后，User Pool 会颁发一套标准 Token：
+# ID Token（身份信息）
+# Access Token（权限访问）
+# Refresh Token（续期）
+# 这些 Token 通常用来鉴权 API Gateway / Lambda / 后端服务。
+# ✅ 4. 用户属性存储 & 管理
+# User Pool 内部是一个专门存用户账号信息的数据库，包括：
+# email
+# email_verified
+# phone_number
+# 自定义属性
+# MFA 设置
+# 最后登录时间
+# 密码 hash
+# 开发者不需要手写数据库来保存密码、安全验证等逻辑。

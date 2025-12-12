@@ -1,0 +1,10 @@
+
+comprehend:
+  handler: lambdas/comprehend/analyse.handler
+
+  environment:
+    wsTestTable: !Ref wsTestTable
+  events:
+    - http:
+        path: /api/comprehend
+        method: post

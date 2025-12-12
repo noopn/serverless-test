@@ -1,0 +1,26 @@
+{
+  "dependencies": {
+    "@aws-sdk/client-apigatewaymanagementapi": "^3.947.0",
+    "@aws-sdk/client-cognito-identity": "^3.948.0",
+    "@aws-sdk/client-comprehend": "^3.947.0",
+    "@aws-sdk/client-dynamodb": "^3.940.0",
+    "@aws-sdk/client-lex-runtime-v2": "^3.948.0",
+    "@aws-sdk/client-sesv2": "^3.946.0",
+    "@aws-sdk/client-sns": "^3.947.0",
+    "@aws-sdk/credential-provider-cognito-identity": "^3.948.0",
+    "@aws-sdk/lib-dynamodb": "^3.943.0",
+    "@aws-sdk/s3-request-presigner": "^3.948.0",
+    "esbuild-plugin-env": "^1.1.1",
+    "got": "^14.6.5",
+    "lambda-hooks": "^0.2.1",
+    "serverless-s3-sync": "^3.5.0",
+    "serverless-step-functions": "^3.23.4",
+    "uuid": "^13.0.0",
+    "webpack": "^5.103.0",
+    "zod": "^4.1.13"
+  },
+  "devDependencies": {
+    "serverless-better-credentials": "^2.0.1",
+    "serverless-webpack": "^5.15.3"
+  }
+}

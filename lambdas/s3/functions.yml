@@ -1,0 +1,56 @@
+s3put:
+  handler: lambdas/s3/put.handler
+  # !Ref usersTable 的意思是 引用这个资源的物理 ID / 名称
+  # 对 DynamoDB 表来说，返回的是 TableName
+  # 对其他类型资源可能返回 ARN 或其他 ID
+  # Serverless 部署 Lambda 时，会把 USERS_TABLE 环境变量注入到 Lambda
+  environment:
+    S3_BUCKET: !Ref DemoBucketTest
+  events:
+    - http:
+        path: /api/s3/{filename}
+        method: put
+
+s3get:
+  handler: lambdas/s3/get.handler
+  # !Ref usersTable 的意思是 引用这个资源的物理 ID / 名称
+  # 对 DynamoDB 表来说，返回的是 TableName
+  # 对其他类型资源可能返回 ARN 或其他 ID
+  # Serverless 部署 Lambda 时，会把 USERS_TABLE 环境变量注入到 Lambda
+  environment:
+    S3_BUCKET: !Ref DemoBucketTest
+  events:
+    - http:
+        path: /api/s3/{filename}
+        method: get
+
+
+s3upload:
+  handler: lambdas/s3/upload.handler
+  environment:
+    S3_BUCKET: !Ref DemoBucketTest
+  events:
+    - http:
+        path: /api/s3
+        method: post
+
+s3presignedUrl:
+  handler: lambdas/s3/presignedUrl.handler
+  environment:
+    S3_BUCKET: !Ref DemoBucketTest
+  events:
+    - http:
+        path: /api/s3/presign/{filename}
+        method: get
+        cors: true
+
+presignDownload:
+  handler: lambdas/s3/presignDownload.handler
+  environment:
+    S3_BUCKET: !Ref DemoBucketTest
+  events:
+    - http:
+        path: /api/s3/presigndownload/{filename}
+        method: get
+        cors: true
+

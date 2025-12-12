@@ -1,0 +1,16 @@
+Resources:
+  usersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: goodsTable
+      AttributeDefinitions:
+        - AttributeName: goodsId
+          AttributeType: S
+      #  KeySchema 定义表的 主键结构。
+      #  AttributeName: email → 用 email 作为主键
+      # KeyType: HASH → 哈希键（Partition Key），主键必需
+      KeySchema:
+        - AttributeName: goodsId
+          KeyType: HASH
+      # 指定计费模式为按请求付费（On-demand），不需要手动预置吞吐量（ReadCapacityUnits / WriteCapacityUnits）。
+      BillingMode: PAY_PER_REQUEST

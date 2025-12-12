@@ -1,0 +1,20 @@
+addSingUpEmail:
+  handler: lambdas/email-remander/addSingUpEmail.handler
+  # !Ref usersTable 的意思是 引用这个资源的物理 ID / 名称
+  # 对 DynamoDB 表来说，返回的是 TableName
+  # 对其他类型资源可能返回 ARN 或其他 ID
+  # Serverless 部署 Lambda 时，会把 USERS_TABLE 环境变量注入到 Lambda
+  environment:
+    USERS_TABLE: !Ref usersTable
+
+getSingUp:
+  handler: lambdas/email-remander/getSingUp.handler
+  # !Ref usersTable 的意思是 引用这个资源的物理 ID / 名称
+  # 对 DynamoDB 表来说，返回的是 TableName
+  # 对其他类型资源可能返回 ARN 或其他 ID
+  # Serverless 部署 Lambda 时，会把 USERS_TABLE 环境变量注入到 Lambda
+  environment:
+    USERS_TABLE: !Ref usersTable
+
+sendNoticeEmail:
+  handler: lambdas/email-remander/sendNoticeEmail.handler

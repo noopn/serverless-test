@@ -1,0 +1,6 @@
+send-sms:
+  handler: lambdas/sms/send.handler
+  events:
+    - http:
+        path: /api/sms
+        method: post

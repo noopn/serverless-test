@@ -1,0 +1,4 @@
+getGood:
+  handler: lambdas/goods/get.handler
+putGood:
+  handler: lambdas/goods/put.handler
